@@ -1,0 +1,33 @@
+name: Sync Deployment Branch (gh-pages)
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-gh-pages:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Build static deployment bundle
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          cp -r js assets _site/
+          echo "kata.prabe.sh" > _site/CNAME
+          touch _site/.nojekyll
+
+      - name: Push to gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./_site
+          publish_branch: gh-pages
+          force_orphan: true
+          commit_message: "deploy: sync static site from main (${{ github.sha }})"

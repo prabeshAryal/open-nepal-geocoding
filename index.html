@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GeoGrid Studio — DIGIPIN · Google Plus Code · KataPin</title>
+  <title>Open Nepal Geocoding — MuniPin · KataPin · DIGIPIN · Plus Code</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
@@ -38,6 +38,7 @@
       background: var(--panel);
       border-bottom: 1px solid var(--border);
       z-index: 1000;
+      flex-wrap: wrap;
     }
     .brand {
       display: flex;
@@ -62,6 +63,7 @@
     .search-wrap {
       position: relative;
       flex: 1;
+      min-width: 240px;
       max-width: 680px;
       display: flex;
       gap: 8px;
@@ -88,6 +90,9 @@
       cursor: pointer;
       white-space: nowrap;
       transition: 0.15s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
     }
     .btn:hover { border-color: var(--accent); color: #fff; }
     .btn-primary {
@@ -126,6 +131,10 @@
       display: grid;
       grid-template-columns: 440px 1fr;
       min-height: 0;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; grid-template-rows: 48vh 1fr; }
+      aside { order: 2; }
     }
     aside {
       background: var(--panel);
@@ -392,8 +401,8 @@
     <div class="brand">
       <div class="brand-badge">क</div>
       <div>
-        <h1>GeoGrid Studio</h1>
-        <span>DIGIPIN · Google Plus Code · KataPin</span>
+        <h1>Open Nepal Geocoding</h1>
+        <span>MuniPin · KataPin · DIGIPIN · Plus Code</span>
       </div>
     </div>
 
@@ -401,13 +410,14 @@
       <input
         id="searchInput"
         type="text"
-        placeholder="Enter lat,lng · MuniPin (B07-KT-...) · DIGIPIN (2CP-8LC-J7CM) · Plus Code · KataPin (422 देही अवर 2525) · Municipality..."
+        placeholder="Enter lat,lng · MuniPin (B07-KT-85TY7) · DIGIPIN (2CP-8LC-J7CM) · Plus Code · KataPin (422 देही अवर 2525) · Municipality..."
       />
       <button class="btn btn-primary" onclick="runSmartDecode()">Geocode / Decode</button>
       <div id="autocomplete" class="autocomplete"></div>
     </div>
 
     <button class="btn" onclick="zoomToCell()">Zoom to Cell</button>
+    <a class="btn" href="https://github.com/prabeshAryal/open-nepal-geocoding" target="_blank">GitHub ↗</a>
   </header>
 
   <div class="layout">
@@ -418,7 +428,7 @@
       </div>
 
       <div id="tab-codes" class="tab-body active">
-        <div id="statusBanner" class="sub-row" style="margin-bottom:8px;">Click anywhere on the map or search above.</div>
+        <div id="statusBanner" class="sub-row" style="margin-bottom:8px;">Loading Nepal boundaries & dictionary...</div>
 
         <!-- MuniPin Card -->
         <div class="card">
@@ -556,18 +566,16 @@
   <div id="toast" class="toast"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+  <script src="./js/geocoders.js"></script>
   <script>
-    const DIGIPIN_MATRIX = [
-      ['F', 'C', '9', '8'],
-      ['J', '3', '2', '7'],
-      ['K', '4', '5', '6'],
-      ['L', 'M', 'P', 'T'],
-    ];
+    const DIGIPIN_MATRIX = window.GeoGrid.DIGIPIN_GRID;
 
     let currentLat = 27.70417;
     let currentLng = 85.30750;
-    let currentPayload = null;
     let gridMode = 'katapin';
+    let engine = null;
+    let allMunis = [];
 
     const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 21,
@@ -628,7 +636,7 @@
       el.textContent = msg;
       el.style.display = 'block';
       clearTimeout(toast._t);
-      toast._t = setTimeout(() => { el.style.display = 'none'; }, 2200);
+      toast._t = setTimeout(() => { el.style.display = 'none'; }, 2400);
     }
 
     function copyText(id) {
@@ -644,39 +652,37 @@
       document.getElementById(`tab-${name}`).classList.add('active');
     }
 
-    async function geocodePoint(lat, lng, pan = false) {
+    function geocodePoint(lat, lng, pan = false) {
+      if (!engine) return;
       currentLat = lat;
       currentLng = lng;
       marker.setLatLng([lat, lng]);
       if (pan) map.setView([lat, lng], Math.max(map.getZoom(), 18));
 
-      const res = await fetch(`/api/geocode?lat=${lat}&lng=${lng}`);
-      const data = await res.json();
+      const data = engine.geocode(lat, lng);
       renderPayload(data);
       refreshGridOverlay();
     }
 
-    async function runSmartDecode() {
+    function runSmartDecode() {
+      if (!engine) return;
       const q = document.getElementById('searchInput').value.trim();
       if (!q) return;
       document.getElementById('autocomplete').style.display = 'none';
-      const res = await fetch(`/api/decode?q=${encodeURIComponent(q)}`);
-      if (!res.ok) {
-        const err = await res.json();
-        toast(err.detail || 'Could not decode input');
-        return;
+      try {
+        const data = engine.decodeQuery(q);
+        currentLat = data.input.lat;
+        currentLng = data.input.lng;
+        marker.setLatLng([currentLat, currentLng]);
+        map.setView([currentLat, currentLng], 19);
+        renderPayload(data, data.detected_type);
+        refreshGridOverlay();
+      } catch (err) {
+        toast(err.message || 'Could not decode input');
       }
-      const data = await res.json();
-      currentLat = data.input.lat;
-      currentLng = data.input.lng;
-      marker.setLatLng([currentLat, currentLng]);
-      map.setView([currentLat, currentLng], 19);
-      renderPayload(data, data.detected_type);
-      refreshGridOverlay();
     }
 
     function renderPayload(data, detectedType = null) {
-      currentPayload = data;
       const status = document.getElementById('statusBanner');
       status.textContent = detectedType
         ? `Decoded [${detectedType}] → ${data.input.lat}, ${data.input.lng}`
@@ -764,9 +770,9 @@
       }
     }
 
-    async function refreshGridOverlay() {
-      const res = await fetch(`/api/grid?lat=${currentLat}&lng=${currentLng}&mode=${gridMode}`);
-      const data = await res.json();
+    function refreshGridOverlay() {
+      if (!engine) return;
+      const data = engine.getGrid(currentLat, currentLng, gridMode);
       gridLayerGroup.clearLayers();
 
       const colorMap = {
@@ -815,25 +821,24 @@
     searchInput.addEventListener('input', () => {
       clearTimeout(acTimer);
       const q = searchInput.value.trim();
-      if (q.length < 2 || q.includes(',') || q.includes('+') || q.includes('-')) {
+      if (!engine || q.length < 2 || q.includes(',') || q.includes('+') || q.includes('-')) {
         acBox.style.display = 'none';
         return;
       }
-      acTimer = setTimeout(async () => {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}&limit=10`);
-        const data = await res.json();
-        if (!data.results.length) {
+      acTimer = setTimeout(() => {
+        const results = engine.search(q, 10);
+        if (!results.length) {
           acBox.style.display = 'none';
           return;
         }
-        acBox.innerHTML = data.results.map(r => `
+        acBox.innerHTML = results.map(r => `
           <div class="ac-item" onclick="selectPlace(${r.lat}, ${r.lng}, '${r.title.replace(/'/g, "\\'")}')">
             <div class="ac-title">${r.title}</div>
             <div class="ac-sub">${r.subtitle}</div>
           </div>
         `).join('');
         acBox.style.display = 'block';
-      }, 180);
+      }, 120);
     });
 
     function selectPlace(lat, lng, title) {
@@ -842,12 +847,8 @@
       geocodePoint(lat, lng, true);
     }
 
-    let allMunis = [];
-
-    async function initHierarchy() {
-      const res = await fetch('/api/hierarchy');
-      const data = await res.json();
-      allMunis = data.items;
+    function initHierarchy() {
+      allMunis = engine.sortedHierarchy;
 
       const statesMap = new Map();
       for (const m of allMunis) {
@@ -949,9 +950,40 @@
       `).join('');
     }
 
-    // Boot
-    geocodePoint(currentLat, currentLng);
-    initHierarchy();
+    async function loadGzipJson(url) {
+      const resp = await fetch(url);
+      if (typeof DecompressionStream !== 'undefined' && resp.body) {
+        const ds = new DecompressionStream('gzip');
+        return new Response(resp.body.pipeThrough(ds)).json();
+      }
+      const buf = new Uint8Array(await resp.arrayBuffer());
+      const text = window.pako.ungzip(buf, { to: 'string' });
+      return JSON.parse(text);
+    }
+
+    async function boot() {
+      try {
+        const [vocab, geojson] = await Promise.all([
+          fetch('./assets/nepali_vocab.json').then(r => r.json()),
+          loadGzipJson('./assets/nepal_local_bodies.geojson.gz')
+        ]);
+        engine = new window.GeoGrid.GeoGridEngine(vocab, geojson);
+        initHierarchy();
+
+        const params = new URLSearchParams(window.location.search);
+        const q = params.get('q');
+        if (q) {
+          document.getElementById('searchInput').value = q;
+          runSmartDecode();
+        } else {
+          geocodePoint(currentLat, currentLng);
+        }
+      } catch (err) {
+        document.getElementById('statusBanner').textContent = 'Failed to load static assets: ' + err.message;
+      }
+    }
+
+    boot();
   </script>
 </body>
 </html>

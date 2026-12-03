@@ -40,11 +40,12 @@ from geocoders import (
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "mapping_temp.db"
-STATIC_DIR = BASE_DIR / "static"
-STATIC_DIR.mkdir(exist_ok=True)
+ASSETS_DIR = BASE_DIR / "assets"
+JS_DIR = BASE_DIR / "js"
 
 app = FastAPI(title="Open Nepal Geocoding — MuniPin · KataPin · DIGIPIN · Google Plus Code")
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
+app.mount("/js", StaticFiles(directory=str(JS_DIR)), name="js")
 
 if not DB_PATH.exists():
     build_db(DB_PATH)
@@ -149,7 +150,7 @@ def build_geocode_payload(lat: float, lon: float, local_body_override_id: int | 
 
 @app.get("/")
 def index() -> FileResponse:
-    return FileResponse(STATIC_DIR / "index.html")
+    return FileResponse(BASE_DIR / "index.html")
 
 
 @app.get("/api/geocode")
