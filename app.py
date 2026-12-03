@@ -293,7 +293,7 @@ def api_hierarchy() -> dict[str, Any]:
 def api_grid(
     lat: float = Query(..., ge=-90.0, le=90.0),
     lng: float = Query(..., ge=-180.0, le=180.0),
-    mode: str = Query("katapin"),
+    mode: str = Query("munipin"),
 ) -> dict[str, Any]:
     """Return grid cells around (lat, lng) for visual overlay on the interactive map."""
     cells: list[dict[str, Any]] = []

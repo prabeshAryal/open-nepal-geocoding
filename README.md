@@ -14,12 +14,12 @@ This repository shows how grid-and-word addressing works in a few dozen lines of
 
 ## Supported formats
 
-| Format | Scope | Cell size | Example (Kathmandu Durbar Sq) | Reversible |
+| Format | Scope | Cell size | Example (Kathmandu Durbar Sq) | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| MuniPin (Nepal admin grid) | All 777 Nepal local bodies | `~3.3m × 3.7m` | `B07-KT-85TY7` | Yes |
-| KataPin (Nepali word-grid) | Global (`10° × 10°` zones) | `~3.3m × 3.7m` | `422 देही अवर 2525` / `४२२ देही अवर २५२५` | Yes |
-| Official DIGIPIN (India Post / IIT-H) | `2.5° to 38.5°N, 63.5° to 99.5°E` (covers Nepal) | `~3.4m × 3.8m` | `2CP-8LC-J7CM` | Yes |
-| Google Maps Plus Code (OLC) | Global | `~3.1m × 2.8m` (11-char) | `7MS7P835+M26` | Yes |
+| MuniPin (primary Nepal grid) | All 777 Nepal local bodies | `~3.3m × 3.7m` | `B07-KT-85TY7` | Reversible |
+| Official DIGIPIN (India Post / IIT-H) | `2.5° to 38.5°N, 63.5° to 99.5°E` (covers Nepal) | `~3.4m × 3.8m` | `2CP-8LC-J7CM` | Follows official spec |
+| Google Maps Plus Code (OLC) | Global | `~3.1m × 2.8m` (11-char) | `7MS7P835+M26` | Follows official spec |
+| KataPin (exemplary demo word-grid) | Global (`10° × 10°` zones) | `~3.3m × 3.7m` | `422 देही अवर 2525` / `४२२ देही अवर २५२५` | Demo using our 3,000-word list |
 
 ## How the Nepal formats work
 
@@ -32,28 +32,28 @@ MuniPin encodes Nepal's administrative hierarchy directly into the prefix:
 - `MM` is a unique two-character code per municipality within the district, starting with the municipality's first letter (for example, `K14-TR` for Triyuga in Udayapur, `B07-KT` for Kathmandu, and `G04-PO` for Pokhara).
 - `XXXXX` or `XXXXXX` is a base-32 (`23456789ABCDEFGHJKLMNPQRSTUVWXYZ`) linear congruential permutation of `(row, col)` inside the municipality's `1/30000°` (~3.7m × 3.3m) bounding grid. Five characters hold `32^5 = 33,554,432` cells and six characters hold `32^6 = 1,073,741,824` cells, giving every local body enough collision-free slots with exact reverse decoding.
 
-### 2. KataPin (`<Zone3> <Word1> <Word2> <Sub4>`)
-
-KataPin is a reversible Nepali word-grid:
-
-- WGS84 coordinates are split into `10° × 10°` zones (`000` to `647`).
-- Each zone is divided into `3,000 × 3,000 = 9,000,000` neighborhood blocks (`~370m × 330m`).
-- A coprime linear congruential permutation (`(block_id * A + B) mod 9,000,000`) maps each block to two Devanagari words from a 3,000-word Nepali dictionary (`assets/nepali_vocab.json`).
-- Each neighborhood block splits into a `100 × 100` micro-grid (`0000` to `9999`), giving `~3.7m × 3.3m` cells.
-
-### 3. Official DIGIPIN (`XXX-XXX-XXXX`)
+### 2. Official DIGIPIN (`XXX-XXX-XXXX`)
 
 Implements the Department of Posts (India), IIT Hyderabad, and NRSC-ISRO 10-level `4 × 4` anticlockwise spiral grid over `2.5°N to 38.5°N, 63.5°E to 99.5°E`, which covers all of Nepal.
 
-### 4. Google Maps format (Open Location Code)
+### 3. Google Maps format (Open Location Code)
 
 Pure-Python encoder and decoder for 10-character and 11-character Google Plus Codes, decimal coordinates, DMS strings, and Google Maps links.
+
+### 4. KataPin (`<Zone3> <Word1> <Word2> <Sub4>`, exemplary demo)
+
+KataPin is an open demo showing how word-grid addressing works mathematically. Because Kataho's private wordlist is not public, this demo uses our own 3,000-word Nepali dictionary (`assets/nepali_vocab.json`):
+
+- WGS84 coordinates are split into `10° × 10°` zones (`000` to `647`).
+- Each zone is divided into `3,000 × 3,000 = 9,000,000` neighborhood blocks (`~370m × 330m`).
+- A coprime linear congruential permutation (`(block_id * A + B) mod 9,000,000`) maps each block to two Devanagari words from `assets/nepali_vocab.json`.
+- Each neighborhood block splits into a `100 × 100` micro-grid (`0000` to `9999`), giving `~3.7m × 3.3m` cells.
 
 ## Quickstart
 
 ### Live web app (`gh-pages` branch)
 
-The browser app lives on the [`gh-pages`](https://github.com/prabeshAryal/open-nepal-geocoding/tree/gh-pages) branch and runs at https://kata.prabe.sh without a backend. It supports clicking or dragging a pin on Street, Dark, or Satellite tiles, overlaying grid cells (`KataPin`, `MuniPin`, `DIGIPIN`, `Plus Code`), decoding any format or place name, and picking locations from a State, District, and Municipality dropdown across all 777 local bodies.
+The browser app lives on the [`gh-pages`](https://github.com/prabeshAryal/open-nepal-geocoding/tree/gh-pages) branch and runs at https://kata.prabe.sh without a backend. It supports clicking or dragging a pin on Satellite tiles, overlaying grid cells (`MuniPin`, `DIGIPIN`, `Plus Code`, `KataPin`), decoding any format or place name, and picking locations from a State, District, and Municipality dropdown across all 777 local bodies.
 
 ### Python library and FastAPI server (`main` branch)
 
