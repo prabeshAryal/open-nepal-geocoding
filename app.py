@@ -39,7 +39,7 @@ from geocoders import (
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "mapping_temp.db"
 
-app = FastAPI(title="Open Nepal Geocoding API — MuniPin · KataPin · DIGIPIN · Google Plus Code")
+app = FastAPI(title="Open Nepal Geocoding API (MuniPin, KataPin, DIGIPIN, Google Plus Code)")
 
 if not DB_PATH.exists():
     build_db(DB_PATH)
@@ -396,7 +396,7 @@ def api_grid(
             "parent_bounds": [spec.min_lat, spec.min_lon, spec.max_lat, spec.max_lon],
         }
 
-    # Default: katapin — emit 9x9 neighborhood of ~3.7m x 3.3m micro-cells around the target
+    # Default: katapin emits a 9x9 neighborhood of ~3.7m x 3.3m micro-cells around the target
     kp = STATE.codec.encode(lat, lng)
     trace = kp["math_trace"]
     zone_lat = trace["zone_lat"]
