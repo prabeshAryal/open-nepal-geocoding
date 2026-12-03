@@ -32,6 +32,18 @@ MuniPin encodes Nepal's administrative hierarchy directly into the prefix:
 - `MM` is a unique two-character code per municipality within the district, starting with the municipality's first letter (for example, `K14-TR` for Triyuga in Udayapur, `B07-KT` for Kathmandu, and `G04-PO` for Pokhara).
 - `XXXXX` or `XXXXXX` is a base-32 (`23456789ABCDEFGHJKLMNPQRSTUVWXYZ`) linear congruential permutation of `(row, col)` inside the municipality's `1/30000°` (~3.7m × 3.3m) bounding grid. Five characters hold `32^5 = 33,554,432` cells and six characters hold `32^6 = 1,073,741,824` cells, giving every local body enough collision-free slots with exact reverse decoding.
 
+Because MuniPin encodes exact province and district bounds in its prefix, forms and APIs can validate codes with a regular expression without looking up a database:
+
+```regex
+^(?:K(?:0[1-9]|1[0-4])|M0[1-8]|B(?:0[1-9]|1[0-3])|G(?:0[1-9]|1[0-1])|L(?:0[1-9]|1[0-2])|R(?:0[1-9]|10)|S0[1-9])-[A-Z][A-Z2-9]-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{5,6}$
+```
+
+Compact form (when strict per-province district bounds are checked separately):
+
+```regex
+^[KMBGLRS](0[1-9]|1[0-4])-[A-Z][A-Z2-9]-[23456789A-HJ-NP-Z]{5,6}$
+```
+
 ### 2. Official DIGIPIN (`XXX-XXX-XXXX`)
 
 Implements the Department of Posts (India), IIT Hyderabad, and NRSC-ISRO 10-level `4 × 4` anticlockwise spiral grid over `2.5°N to 38.5°N, 63.5°E to 99.5°E`, which covers all of Nepal.
