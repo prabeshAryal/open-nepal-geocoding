@@ -574,6 +574,7 @@
 
     let currentLat = 27.70417;
     let currentLng = 85.30750;
+    let hasActivePin = true;
     let gridMode = 'munipin';
     let engine = null;
     let allMunis = [];
@@ -614,6 +615,10 @@
     }
 
     function zoomToCell() {
+      if (!hasActivePin) {
+        toast('Click a spot on the map first to place a pin.');
+        return;
+      }
       map.setView([currentLat, currentLng], 20);
     }
 
@@ -642,18 +647,54 @@
       if (!engine) return;
       currentLat = lat;
       currentLng = lng;
+      hasActivePin = true;
+      if (!map.hasLayer(marker)) marker.addTo(map);
       marker.setLatLng([lat, lng]);
 
       const data = engine.geocode(lat, lng);
       const adminLayer = renderPayload(data);
 
-      if (fitMode === 'municipality' && adminLayer) {
-        map.fitBounds(adminLayer.getBounds(), { padding: [28, 28], maxZoom: 13 });
-      } else if (fitMode === 'cell') {
+      if (fitMode === 'cell') {
         map.setView([lat, lng], Math.max(map.getZoom(), 19));
       }
 
       refreshGridOverlay();
+    }
+
+    function clearPinCards(promptText) {
+      document.getElementById('statusBanner').textContent = promptText;
+      ['mpCode', 'dpCode', 'gmPlus', 'gmPlus10', 'gmDecimal', 'gmDms', 'kpCode', 'kpCodeNp'].forEach(id => {
+        document.getElementById(id).textContent = '-';
+      });
+      ['mpSize', 'dpSize', 'gmSize', 'kpSize'].forEach(id => {
+        document.getElementById(id).textContent = '-';
+      });
+      document.getElementById('mpTrace').innerHTML = '';
+      document.getElementById('dpMatrix').innerHTML = '';
+      document.getElementById('kpWords').innerHTML = '';
+      document.getElementById('kpTrace').innerHTML = '';
+    }
+
+    function focusMunicipalityByCode(muniCode) {
+      if (!engine) return;
+      const spec = engine.muniCodec.byCode.get(muniCode);
+      const lb = spec ? engine.byId.get(spec.id) : null;
+      if (!lb) return;
+
+      hasActivePin = false;
+      if (map.hasLayer(marker)) map.removeLayer(marker);
+      gridLayerGroup.clearLayers();
+      adminBoundaryGroup.clearLayers();
+
+      const adminLayer = L.geoJSON(lb.geojson, {
+        style: { color: '#38bdf8', weight: 2, fillOpacity: 0.08, dashArray: '4 4' }
+      }).addTo(adminBoundaryGroup);
+
+      map.fitBounds(adminLayer.getBounds(), { padding: [28, 28], maxZoom: 14 });
+      document.getElementById('adminText').textContent =
+        `${lb.state_n} · ${lb.district_n} (${lb.district}) · ${lb.name_np} (${lb.name_en})`;
+      clearPinCards(`Selected [${lb.muni_code}] ${lb.name_en}. Click anywhere inside the boundary to generate a pin.`);
+      toast(`Highlighted [${lb.muni_code}] ${lb.name_en}. Click on the map to pin.`);
     }
 
     function runSmartDecode() {
@@ -663,15 +704,17 @@
       document.getElementById('autocomplete').style.display = 'none';
       try {
         const data = engine.decodeQuery(q);
+        if (data.detected_type === 'local_body_match' && data.local_body) {
+          focusMunicipalityByCode(data.local_body.muni_code);
+          return;
+        }
         currentLat = data.input.lat;
         currentLng = data.input.lng;
+        hasActivePin = true;
+        if (!map.hasLayer(marker)) marker.addTo(map);
         marker.setLatLng([currentLat, currentLng]);
-        const adminLayer = renderPayload(data, data.detected_type);
-        if (data.detected_type === 'local_body_match' && adminLayer) {
-          map.fitBounds(adminLayer.getBounds(), { padding: [28, 28], maxZoom: 13 });
-        } else {
-          map.setView([currentLat, currentLng], 19);
-        }
+        renderPayload(data, data.detected_type);
+        map.setView([currentLat, currentLng], 19);
         refreshGridOverlay();
       } catch (err) {
         toast(err.message || 'Could not decode input');
@@ -769,7 +812,7 @@
     }
 
     function refreshGridOverlay() {
-      if (!engine) return;
+      if (!engine || !hasActivePin) return;
       const data = engine.getGrid(currentLat, currentLng, gridMode);
       gridLayerGroup.clearLayers();
 
@@ -849,7 +892,7 @@
           return;
         }
         acBox.innerHTML = results.map(r => `
-          <div class="ac-item" onclick="selectPlace(${r.lat}, ${r.lng}, '${r.title.replace(/'/g, "\\'")}')">
+          <div class="ac-item" onclick="selectPlace('${r.muni_code}', '${r.title.replace(/'/g, "\\'")}')">
             <div class="ac-title">${r.title}</div>
             <div class="ac-sub">${r.subtitle}</div>
           </div>
@@ -858,10 +901,10 @@
       }, 120);
     });
 
-    function selectPlace(lat, lng, title) {
+    function selectPlace(muniCode, title) {
       acBox.style.display = 'none';
       searchInput.value = title;
-      geocodePoint(lat, lng, 'municipality');
+      focusMunicipalityByCode(muniCode);
     }
 
     function initHierarchy() {
@@ -940,8 +983,7 @@
       if (!id) return;
       const m = allMunis.find(x => String(x.id) === id);
       if (m) {
-        geocodePoint(m.lat, m.lng, 'municipality');
-        toast(`Selected ${m.muni_code} · ${m.name_en}`);
+        focusMunicipalityByCode(m.muni_code);
       }
     }
 
@@ -960,7 +1002,7 @@
       }
 
       document.getElementById('muniList').innerHTML = list.slice(0, 60).map(m => `
-        <div class="pin-item" style="cursor:pointer" onclick="geocodePoint(${m.lat}, ${m.lng}, 'municipality')">
+        <div class="pin-item" style="cursor:pointer" onclick="focusMunicipalityByCode('${m.muni_code}')">
           <div style="font-weight:600;color:var(--accent)">[${m.muni_code}] ${m.name_np} (${m.name_en})</div>
           <div style="font-size:11px;color:var(--muted);margin-top:2px;">${m.district_n} (${m.district}) · ${m.state_n}</div>
         </div>
