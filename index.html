@@ -431,10 +431,10 @@
       <div id="tab-codes" class="tab-body active">
         <div id="statusBanner" class="sub-row" style="margin-bottom:8px;">Loading Nepal boundaries & dictionary...</div>
 
-        <!-- MuniPin Card -->
+        <!-- MuniPin Card (Primary) -->
         <div class="card">
           <div class="card-head">
-            <span class="tag tag-muni">MuniPin (Admin + Alphanumeric Hash)</span>
+            <span class="tag tag-muni">MuniPin (Primary Nepal Grid)</span>
             <span class="sub-row" id="mpSize">—</span>
           </div>
           <div class="big-code mono">
@@ -448,27 +448,6 @@
           </details>
         </div>
 
-        <!-- KataPin Card -->
-        <div class="card">
-          <div class="card-head">
-            <span class="tag tag-kata">KataPin (Kataho-Style Grid)</span>
-            <span class="sub-row" id="kpSize">—</span>
-          </div>
-          <div class="big-code">
-            <span id="kpCode">—</span>
-            <button class="copy-btn" onclick="copyText('kpCode')">Copy</button>
-          </div>
-          <div class="sub-row">
-            <span>Devanagari: <strong id="kpCodeNp" style="color:var(--text)">—</strong></span>
-            <button class="copy-btn" onclick="copyText('kpCodeNp')">Copy</button>
-          </div>
-          <div class="word-box" id="kpWords"></div>
-          <details>
-            <summary>Expose Grid Math (How KataPin works)</summary>
-            <div class="trace-grid" id="kpTrace"></div>
-          </details>
-        </div>
-
         <!-- Official DIGIPIN Card -->
         <div class="card">
           <div class="card-head">
@@ -479,7 +458,7 @@
             <span id="dpCode">—</span>
             <button class="copy-btn" onclick="copyText('dpCode')">Copy</button>
           </div>
-          <div class="sub-row" id="dpNote">4×4 hierarchical anticlockwise spiral (10 levels)</div>
+          <div class="sub-row" id="dpNote">4×4 hierarchical anticlockwise spiral (10 levels, official spec)</div>
           <details>
             <summary>4×4 DIGIPIN Symbol Matrix</summary>
             <div class="spiral-grid" id="dpMatrix"></div>
@@ -489,7 +468,7 @@
         <!-- Google Maps Card -->
         <div class="card">
           <div class="card-head">
-            <span class="tag tag-gmap">Google Maps Format</span>
+            <span class="tag tag-gmap">Google Maps Format (OLC)</span>
             <span class="sub-row" id="gmSize">—</span>
           </div>
           <div class="big-code mono">
@@ -507,6 +486,30 @@
           <div class="sub-row">
             <span>DMS: <code id="gmDms">—</code></span>
           </div>
+        </div>
+
+        <!-- KataPin Card (Demo) -->
+        <div class="card">
+          <div class="card-head">
+            <span class="tag tag-kata">KataPin (Demo Word-Grid)</span>
+            <span class="sub-row" id="kpSize">—</span>
+          </div>
+          <div class="big-code">
+            <span id="kpCode">—</span>
+            <button class="copy-btn" onclick="copyText('kpCode')">Copy</button>
+          </div>
+          <div class="sub-row">
+            <span>Devanagari: <strong id="kpCodeNp" style="color:var(--text)">—</strong></span>
+            <button class="copy-btn" onclick="copyText('kpCodeNp')">Copy</button>
+          </div>
+          <div class="sub-row" style="font-size:11px;margin-top:6px;">
+            Exemplary demo using our open 3,000-word Nepali dictionary (not Kataho's private wordlist).
+          </div>
+          <div class="word-box" id="kpWords"></div>
+          <details>
+            <summary>Expose Grid Math (How word-grid math works)</summary>
+            <div class="trace-grid" id="kpTrace"></div>
+          </details>
         </div>
 
         <!-- Nepal Admin Context -->
@@ -552,10 +555,10 @@
 
     <div class="map-container">
       <div class="map-toolbar">
-        <button class="pill-toggle active" data-grid="katapin" onclick="setGridMode('katapin', this)">Grid: KataPin</button>
-        <button class="pill-toggle" data-grid="munipin" onclick="setGridMode('munipin', this)">Grid: MuniPin</button>
+        <button class="pill-toggle active" data-grid="munipin" onclick="setGridMode('munipin', this)">Grid: MuniPin</button>
         <button class="pill-toggle" data-grid="digipin" onclick="setGridMode('digipin', this)">Grid: DIGIPIN</button>
         <button class="pill-toggle" data-grid="pluscode" onclick="setGridMode('pluscode', this)">Grid: Plus Code</button>
+        <button class="pill-toggle" data-grid="katapin" onclick="setGridMode('katapin', this)">Grid: KataPin (Demo)</button>
       </div>
       <div id="map"></div>
     </div>
@@ -571,7 +574,7 @@
 
     let currentLat = 27.70417;
     let currentLng = 85.30750;
-    let gridMode = 'katapin';
+    let gridMode = 'munipin';
     let engine = null;
     let allMunis = [];
 
