@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="origin" />
   <title>Open Nepal Geocoding — MuniPin · KataPin · DIGIPIN · Plus Code</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
@@ -557,6 +558,7 @@
         <button class="pill-toggle" data-grid="pluscode" onclick="setGridMode('pluscode', this)">Grid: Plus Code</button>
         <span style="border-left:1px solid var(--border);margin:0 2px;"></span>
         <button class="pill-toggle active" id="layerStreet" onclick="setBaseLayer('street')">Street</button>
+        <button class="pill-toggle" id="layerDark" onclick="setBaseLayer('dark')">Dark</button>
         <button class="pill-toggle" id="layerSat" onclick="setBaseLayer('satellite')">Satellite</button>
       </div>
       <div id="map"></div>
@@ -577,10 +579,17 @@
     let engine = null;
     let allMunis = [];
 
-    const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const streetLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      subdomains: 'abcd',
       maxZoom: 21,
-      maxNativeZoom: 19,
-      attribution: '© OpenStreetMap'
+      maxNativeZoom: 20,
+      attribution: '© OpenStreetMap · © CARTO'
+    });
+    const darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      subdomains: 'abcd',
+      maxZoom: 21,
+      maxNativeZoom: 20,
+      attribution: '© OpenStreetMap · © CARTO'
     });
     const satLayer = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
@@ -607,16 +616,17 @@
     });
 
     function setBaseLayer(kind) {
+      [streetLayer, darkLayer, satLayer].forEach(l => map.removeLayer(l));
+      ['layerStreet', 'layerDark', 'layerSat'].forEach(id => document.getElementById(id).classList.remove('active'));
       if (kind === 'satellite') {
-        map.removeLayer(streetLayer);
         satLayer.addTo(map);
         document.getElementById('layerSat').classList.add('active');
-        document.getElementById('layerStreet').classList.remove('active');
+      } else if (kind === 'dark') {
+        darkLayer.addTo(map);
+        document.getElementById('layerDark').classList.add('active');
       } else {
-        map.removeLayer(satLayer);
         streetLayer.addTo(map);
         document.getElementById('layerStreet').classList.add('active');
-        document.getElementById('layerSat').classList.remove('active');
       }
     }
 
