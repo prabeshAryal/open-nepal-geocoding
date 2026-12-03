@@ -10,8 +10,6 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 from shapely.geometry import Point, shape
 from shapely.prepared import prep
 
@@ -40,12 +38,8 @@ from geocoders import (
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "mapping_temp.db"
-ASSETS_DIR = BASE_DIR / "assets"
-JS_DIR = BASE_DIR / "js"
 
-app = FastAPI(title="Open Nepal Geocoding — MuniPin · KataPin · DIGIPIN · Google Plus Code")
-app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
-app.mount("/js", StaticFiles(directory=str(JS_DIR)), name="js")
+app = FastAPI(title="Open Nepal Geocoding API — MuniPin · KataPin · DIGIPIN · Google Plus Code")
 
 if not DB_PATH.exists():
     build_db(DB_PATH)
@@ -149,8 +143,18 @@ def build_geocode_payload(lat: float, lon: float, local_body_override_id: int | 
 
 
 @app.get("/")
-def index() -> FileResponse:
-    return FileResponse(BASE_DIR / "index.html")
+def index() -> dict[str, Any]:
+    return {
+        "service": "Open Nepal Geocoding API",
+        "web_ui": "https://kata.prabe.sh",
+        "endpoints": [
+            "/api/geocode?lat=27.70417&lng=85.30750",
+            "/api/decode?q=B07-KT-85TY7",
+            "/api/grid?lat=27.70417&lng=85.30750&mode=munipin",
+            "/api/hierarchy",
+            "/api/search?q=K14",
+        ],
+    }
 
 
 @app.get("/api/geocode")

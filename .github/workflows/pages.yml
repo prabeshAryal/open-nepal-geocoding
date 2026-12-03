@@ -1,33 +1,38 @@
-name: Sync Deployment Branch (gh-pages)
+name: Sync Shared Assets to gh-pages
 
 on:
   push:
     branches: ["main"]
+    paths: ["assets/**"]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  sync-gh-pages:
+  sync-assets:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout main
+      - name: Checkout main (assets)
         uses: actions/checkout@v4
-
-      - name: Build static deployment bundle
-        run: |
-          mkdir -p _site
-          cp index.html _site/
-          cp -r js assets _site/
-          echo "kata.prabe.sh" > _site/CNAME
-          touch _site/.nojekyll
-
-      - name: Push to gh-pages branch
-        uses: peaceiris/actions-gh-pages@v4
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./_site
-          publish_branch: gh-pages
-          force_orphan: true
-          commit_message: "deploy: sync static site from main (${{ github.sha }})"
+          path: main-repo
+
+      - name: Checkout gh-pages (web UI)
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: gh-pages-repo
+
+      - name: Sync shared assets into gh-pages
+        run: |
+          rm -rf gh-pages-repo/assets
+          cp -r main-repo/assets gh-pages-repo/assets
+          cd gh-pages-repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: sync shared assets from main"
+            git push origin gh-pages
+          fi

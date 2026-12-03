@@ -64,23 +64,19 @@ Pure-Python encoder/decoder for 10-character and 11-character Google Plus Codes,
 
 ## Quickstart
 
-### Option A: Pure Static / GitHub Pages (No Backend Required)
-The web app runs 100% client-side in [`index.html`](index.html) + [`js/geocoders.js`](js/geocoders.js) using `./assets/`:
-```bash
-python -m http.server 8088
-```
-Then open **http://127.0.0.1:8088** (or visit the live deployment at **https://kata.prabe.sh**). Any push to `main` automatically syncs the static deployment files (`index.html`, `js/`, `assets/`) to the `gh-pages` deployment branch via [`.github/workflows/pages.yml`](.github/workflows/pages.yml).
+### Option A: Live Static Web UI (`gh-pages` branch)
+The standalone browser web app lives on the [`gh-pages`](https://github.com/prabeshAryal/open-nepal-geocoding/tree/gh-pages) branch and is deployed live at **https://kata.prabe.sh** (zero backend required).
 
-### Option B: Optional Python FastAPI + REST API
+### Option B: Core Python Library & FastAPI REST API (`main` branch)
 1. Install dependencies:
 ```bash
 pip install -r requirements.txt
 ```
-2. Run the server:
+2. Run the API server:
 ```bash
 uvicorn app:app --host 127.0.0.1 --port 8088 --reload
 ```
-On first launch, `app.py` automatically builds the local temporary SQLite index (`mapping_temp.db`) from `./assets`.
+On first launch, `app.py` automatically builds the local temporary SQLite index (`mapping_temp.db`) from `./assets`. Open interactive API docs at **http://127.0.0.1:8088/docs**.
 
 ---
 
@@ -135,20 +131,24 @@ print(kp["code"])  # 422 देही अवर 2525
 ## Project Structure
 
 ```text
-.
-├── index.html                          # 100% static Leaflet UI + cascading picker
-├── js/
-│   └── geocoders.js                    # Client-side JS engines (100% parity with Python)
+main (core engine, REST API & shared assets)
+├── geocoders.py                        # DIGIPIN, Plus Code, KataPin, MuniPin engines
+├── build_temp_db.py                    # Builds mapping_temp.db from ./assets
+├── app.py                              # FastAPI REST API server & spatial index
 ├── assets/
 │   ├── nepal_local_bodies.geojson.gz   # Simplified 777 Nepal local bodies (~2.0 MB)
 │   └── nepali_vocab.json               # Curated 3,000 Nepali words (~776 KB)
-├── .github/workflows/pages.yml         # Auto-syncs shared static files to gh-pages branch
-├── app.py                              # Optional FastAPI REST server & spatial index
-├── build_temp_db.py                    # Builds mapping_temp.db from ./assets
-├── geocoders.py                        # Python DIGIPIN, Plus Code, KataPin, MuniPin engines
+├── .github/workflows/pages.yml         # Syncs ./assets updates into gh-pages
 ├── requirements.txt
 ├── LICENSE
 └── README.md
+
+gh-pages (deployment-only web UI at https://kata.prabe.sh)
+├── index.html                          # Static Leaflet UI + cascading picker
+├── js/geocoders.js                     # Client-side JS geocoding engines
+├── assets/                             # Shared with main
+├── CNAME                               # kata.prabe.sh
+└── .nojekyll
 ```
 
 ---
