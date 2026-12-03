@@ -10,11 +10,11 @@ Convert any point on Earth—or any Nepal address—between **four deterministic
 
 The spark for this project came from watching the final pitch in **[Shark Tank Nepal Season 2, Episode 01](https://www.youtube.com/watch?v=l5XnIS4C_w4&t=3053)** (from `00:50:53` onward), where a private grid-based addressing system ("Kata ho") was pitched at a 15 crore valuation and closed a milestone-based 7.5 crore deal (`01:10:10`).
 
-Slicing the Earth's surface into mathematical grid blocks is **basic coordinate arithmetic**—not a proprietary invention that should be enclosed behind institutional contracts or private gatekeeping. India Post and IIT Hyderabad proved this with **[DIGIPIN](https://www.indiapost.gov.in/documents/offerings/intiatives/DIGIPIN_Technical_document.pdf)** (an open national standard), and Google proved it globally with **[Open Location Code (Plus Codes)](https://github.com/google/open-location-code)**.
+Slicing the Earth's surface into mathematical grid blocks is **basic coordinate arithmetic** not a proprietary invention that should be enclosed behind institutional contracts or private gatekeeping. India Post and IIT Hyderabad proved this with **[DIGIPIN](https://www.indiapost.gov.in/documents/offerings/intiatives/DIGIPIN_Technical_document.pdf)** (an open national standard), and Google proved it globally with **[Open Location Code (Plus Codes)](https://github.com/google/open-location-code)**.
 
 This repository exists to demonstrate two things:
 1. **Transparency:** How grid-plus-word addressing works in a few dozen lines of deterministic, reversible math.
-2. **A Better Open Standard for Nepal:** **MuniPin** (`K14-TR-3V6FRJ`, `B07-KT-85TY7`) gives Nepal an immediately recognizable, province-district-municipality-aware postal grid that anyone—citizens, local governments, delivery riders, and emergency responders—can inspect, self-host, and use **for free forever** under the MIT License.
+2. **A Better Open Standard for Nepal:** **MuniPin** (`K14-TR-3V6FRJ`, `B07-KT-85TY7`) gives Nepal an immediately recognizable, province-district-municipality-aware postal grid that anyone—citizens, local governments, delivery riders, and emergency responders, can inspect, self-host, and use **for free forever** under the MIT License.
 
 ---
 
